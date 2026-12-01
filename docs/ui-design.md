@@ -1,17 +1,18 @@
-# 界面设计约定
+# 界面设计与架构约定
 
-首页用于快速看数据，设置和全部记录分别使用独立 Activity。
+## UI 层：Kotlin + Jetpack Compose + Miuix 单 Activity 架构
 
-- 首页顺序：最新体重及较上次变化 → 双曲线趋势 → 最近 3 条 → 设备连接状态。
-- 首页边距 16 dp，卡片间距 12 dp，卡片内边距 12–16 dp，圆角 18 dp。
-- 主数值 54 sp，自适应缩小以容纳窄屏和大字号；正文 14 sp，辅助文字 12–13 sp。
-- 控件保留至少 48 dp 点击区域，压缩视觉留白时不缩小触摸范围。
-- 用中性灰白/深灰背景承载内容，青绿色用于上午和主要操作，金色用于下午。
-- 系统栏颜色与页面协调，内容避让系统栏、屏幕缺口和软键盘。
-- 全部记录按日期分组，同一天共用一张卡片，组内用细线分隔。
-- 设置使用明确的保存入口。直接返回不写入设置，旋转屏幕保留草稿。
-- 图表保留点击/滑动查值与历史浏览；历史浏览入口显式切换两种交互。
-- 恢复记录的技术说明放在详情中，首页只显示保存状态。
+- **扁平双层信息架构**：单一 [MainActivity.kt](file:///Users/island/codebases/weight-tracker-android/app/src/main/java/org/freeyourgadget/weightrecorder/MainActivity.kt) 承载 [WeightTrackerApp.kt](file:///Users/island/codebases/weight-tracker-android/app/src/main/java/org/freeyourgadget/weightrecorder/ui/compose/WeightTrackerApp.kt)，底部导航栏精炼为 **概览 / 记录 / 设置** 三栏，所有瞬态操作（蓝牙寻秤、设备控制、记录详情、滚轮时间选择、版本更新）均在当前页面通过 Miuix `WindowBottomSheet` / `WindowDialog` 闭环。
+- **首屏 6 态蓝牙胶囊与首次引导舞台**：`DeviceStatusCapsule` 显式表达「未绑定 / 缺少权限 / 蓝牙关闭 / 已暂停 / 守候唤醒 / 已连接」6 种状态并提供一键刷新重连（`ScaleService.ACTION_ENSURE`）；未绑秤且无历史数据时呈现零干扰三步引导舞台。
+- **一体化体重与昼夜双曲线主舞台**：打通主读数、同段涨跌对比、昼夜双摘要（可点击单看晨/晚曲线）、自然手势趋势图（点选快照 + 直接左右拖动浏览历史 + 一键回今天）与紧凑统计底栏。
+- **实时称重全屏台与即时生效设置**：`LiveWeighingOverlay` 在重量稳定锁定时直接呈现同段差值与 Webhook 实时回执；设置页采用「时段与开关即时生效 + Webhook URL 内联校验保存」策略，彻底消除遗忘保存问题。
 
-实现保留 Java Views + Material 架构，使用共享的 `Ui` 组件统一三页。
-不迁移数据库，也不因浏览页面或切换筛选重新发送 Webhook。
+## 分层架构（底层 100% 无损兼容）
+
+严格保持 `weight.db`（v2）、`SharedPreferences("settings")`、Webhook 契约、`ScaleService` 与 `WebhookWorker` 100% 兼容，支持老用户无损覆盖升级：
+
+- `domain/`：`WeightRecord`、`RecordState`、`WeighingPeriods`、`ChartWindow`、`WeightStats`、`ScaleProtocol`、`WebhookContract`。
+- `data/`：`WeightDatabase`、`WeightRepository`、`SettingsRepository`。
+- `sync/`：`WebhookTransport`、`AppEvents`、`AppUpdateManager`。
+- `ble/`：`ScaleScanner`、`ScaleConnectionManager`、`LiveWeighingLauncher`、`Notifications`。
+- `ui/compose/`：`WeightTheme`、`WeightAppController`（`StateFlow<WeightUiState>`）、`WeightTrackerApp`、`screens/*`、`components/*`。

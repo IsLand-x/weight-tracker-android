@@ -1,5 +1,38 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#237A67" android:pathData="M10,4L38,4Q44,4 44,10L44,38Q44,44 38,44L10,44Q4,44 4,38L4,10Q4,4 10,4Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M12,12L36,12L36,24L12,24Z" />
-    <path android:strokeColor="#237A67" android:strokeWidth="2" android:pathData="M24,22L29,15" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Pure white rounded icon canvas for API 23-25 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,2 L52,2 A10,10 0 0,1 62,12 L62,52 A10,10 0 0,1 52,62 L12,62 A10,10 0 0,1 2,52 L2,12 A10,10 0 0,1 12,2 Z" />
+    <!-- Scale body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#191919"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M21,11 L43,11 A10,10 0 0,1 53,21 L53,43 A10,10 0 0,1 43,53 L21,53 A10,10 0 0,1 11,43 L11,21 A10,10 0 0,1 21,11 Z" />
+    <!-- Solid dark dial window -->
+    <path
+        android:fillColor="#191919"
+        android:pathData="M25.5,18 L38.5,18 A7.5,7.5 0 0,1 46,25.5 L46,26.5 A7.5,7.5 0 0,1 38.5,34 L25.5,34 A7.5,7.5 0 0,1 18,26.5 L18,25.5 A7.5,7.5 0 0,1 25.5,18 Z" />
+    <!-- White needle -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M32,29.5 L38,22.5" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,27.5 A2,2 0 1,1 31.99,27.5 Z" />
+    <!-- Symmetrical foot-stand bars -->
+    <path
+        android:strokeColor="#191919"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M21,43 L27,43 M37,43 L43,43" />
 </vector>

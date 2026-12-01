@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package org.freeyourgadget.weightrecorder;
 
+import org.freeyourgadget.weightrecorder.sync.AppUpdateManager;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -30,7 +31,6 @@ public class AppUpdateManagerTest {
         assertEquals("https://example.com/latest.apk", info.downloadUrl);
         assertEquals("更新说明", info.body);
 
-        // Fallback default url and body
         String minimalJson = "{\"version_name\":\"1.3.2\"}";
         AppUpdateManager.UpdateInfo minimal = AppUpdateManager.parseCosRelease(minimalJson);
         assertNotNull(minimal);

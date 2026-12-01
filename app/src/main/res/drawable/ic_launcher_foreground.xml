@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Centered inside 108x108 adaptive safe zone (scaled from 64x64 design grid: offset 22, scale 1.0) -->
+    <group
+        android:translateX="22"
+        android:translateY="22">
+        <!-- Crisp white rounded-square scale silhouette with bold #191919 outline -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#191919"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M21,11 L43,11 A10,10 0 0,1 53,21 L53,43 A10,10 0 0,1 43,53 L21,53 A10,10 0 0,1 11,43 L11,21 A10,10 0 0,1 21,11 Z" />
+        <!-- Solid #191919 top dial window (signature contrast weight matching simple-notion & todos-2) -->
+        <path
+            android:fillColor="#191919"
+            android:pathData="M25.5,18 L38.5,18 A7.5,7.5 0 0,1 46,25.5 L46,26.5 A7.5,7.5 0 0,1 38.5,34 L25.5,34 A7.5,7.5 0 0,1 18,26.5 L18,25.5 A7.5,7.5 0 0,1 25.5,18 Z" />
+        <!-- Crisp white pointer needle inside the solid dark dial -->
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M32,29.5 L38,22.5" />
+        <!-- Clean white center pivot dot -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M32,27.5 A2,2 0 1,1 31.99,27.5 Z" />
+        <!-- Minimalist symmetrical foot-stand bars -->
+        <path
+            android:strokeColor="#191919"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round"
+            android:pathData="M21,43 L27,43 M37,43 L43,43" />
+    </group>
+</vector>

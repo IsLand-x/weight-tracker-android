@@ -1,15 +1,25 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 package org.freeyourgadget.weightrecorder;
+
 import android.app.Application;
+import org.freeyourgadget.weightrecorder.ble.Notifications;
 
 public class WeightApp extends Application {
-    LiveWeighingLauncher liveWeighing;
-    @Override public void onCreate() {
-        super.onCreate(); Notifications.channels(this);
-        liveWeighing = new LiveWeighingLauncher();
-        liveWeighing.register(this);
-        for (WeightDatabase.Record record : WeightDatabase.get(this).all()) {
-            if (record.state.equals("pending") || record.state.equals("sending")) WebhookWorker.enqueue(this, record.id);
+    private AppContainer container;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        Notifications.ensureChannels(this);
+        container = new AppContainer(this);
+        container.liveWeighing().register(this);
+        container.weights().resumePendingWebhooks();
+    }
+
+    public AppContainer container() {
+        if (container == null) {
+            container = new AppContainer(this);
         }
+        return container;
     }
 }
