@@ -46,9 +46,14 @@ public class ScaleService extends Service {
     public static final String ACTION_ENSURE = "ensure";
 
     private static volatile boolean running;
+    private static volatile boolean gattConnected;
 
     public static boolean isRunning() {
         return running;
+    }
+
+    public static boolean isGattConnected() {
+        return running && gattConnected;
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -157,6 +162,7 @@ public class ScaleService extends Service {
     }
 
     private void resetConnectionState() {
+        gattConnected = false;
         handler.removeCallbacksAndMessages(null);
         stopScan();
         busy = false;
@@ -320,6 +326,7 @@ public class ScaleService extends Service {
                         catch (SecurityException e) { return false; }
                     });
                 }
+                gattConnected = true;
                 status("已连接，等待稳定体重");
                 busy = false;
                 next();
@@ -490,6 +497,7 @@ public class ScaleService extends Service {
     }
 
     private void disconnect(String text) {
+        gattConnected = false;
         handler.removeCallbacks(operationTimeout);
         busy = false;
         operations.clear();
@@ -507,6 +515,7 @@ public class ScaleService extends Service {
     @SuppressWarnings("deprecation")
     public void onDestroy() {
         running = false;
+        gattConnected = false;
         stopped = true;
         handler.removeCallbacksAndMessages(null);
         stopScan();

@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
 
     private var receiversRegistered = false
     private var scanAfterPermission = false
+    private var entryLinkCheckedInSession = false
+    private var systemPromptInFlight = false
 
     private val changedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -121,10 +123,12 @@ class MainActivity : ComponentActivity() {
                 },
                 onRequestBluetoothPermission = {
                     scanAfterPermission = false
+                    systemPromptInFlight = true
                     connections.requestBluetoothPermissions(this)
                 },
                 onRequestNotificationPermission = {
                     if (Build.VERSION.SDK_INT >= 33) {
+                        systemPromptInFlight = true
                         requestPermissions(
                             arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                             ScaleConnectionManager.REQUEST_NOTIFICATION_PERMISSION,
@@ -186,9 +190,11 @@ class MainActivity : ComponentActivity() {
             ScaleLinkState.UNBOUND -> beginScanWithPermissions()
             ScaleLinkState.PERMISSION_MISSING -> {
                 scanAfterPermission = false
+                systemPromptInFlight = true
                 connections.requestBluetoothPermissions(this)
             }
             ScaleLinkState.BLUETOOTH_OFF -> {
+                systemPromptInFlight = true
                 connections.ensureBluetoothReady(this)
             }
             ScaleLinkState.PAUSED -> startTracking()
@@ -241,14 +247,20 @@ class MainActivity : ComponentActivity() {
     private fun beginScanWithPermissions() {
         if (!connections.hasBluetoothPermissions(this)) {
             scanAfterPermission = true
+            systemPromptInFlight = true
             connections.requestBluetoothPermissions(this)
             return
         }
         if (!connections.ensureBluetoothReady(this)) {
+            systemPromptInFlight = true
             syncEnvironmentState()
             return
         }
 
+        startActiveBleDiscovery()
+    }
+
+    private fun startActiveBleDiscovery() {
         scanner.stop()
         controller.openScaleScanner()
         scanner.start(object : ScaleScanner.Listener {
@@ -333,17 +345,31 @@ class MainActivity : ComponentActivity() {
         receiversRegistered = true
         ensureBoundScaleOnForeground()
         controller.refreshAll()
+        if (!entryLinkCheckedInSession) {
+            entryLinkCheckedInSession = true
+            val entryLink = controller.checkScaleLinkOnAppEntry()
+            if (entryLink == ScaleLinkState.UNBOUND &&
+                connections.hasBluetoothPermissions(this) &&
+                connections.isBluetoothEnabled(this)
+            ) {
+                startActiveBleDiscovery()
+            }
+        }
         triggerUpdateCheck(silent = true)
     }
 
     override fun onResume() {
         super.onResume()
+        systemPromptInFlight = false
         syncEnvironmentState()
         controller.refreshAll()
     }
 
     override fun onStop() {
         scanner.stop()
+        if (!isChangingConfigurations && !systemPromptInFlight) {
+            entryLinkCheckedInSession = false
+        }
         if (receiversRegistered) {
             unregisterReceiver(changedReceiver)
             unregisterReceiver(liveWeightReceiver)

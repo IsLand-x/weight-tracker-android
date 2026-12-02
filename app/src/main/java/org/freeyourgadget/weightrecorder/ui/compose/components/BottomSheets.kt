@@ -556,6 +556,7 @@ fun DeviceControlSheet(
     deviceModel: String,
     deviceStatus: String,
     linkState: ScaleLinkState,
+    onPrimaryLinkAction: () -> Unit,
     onRefreshLink: () -> Unit,
     onResumeTracking: () -> Unit,
     onPauseTracking: () -> Unit,
@@ -567,7 +568,7 @@ fun DeviceControlSheet(
 
     HyperBottomSheet(
         show = show,
-        title = "体重秤连接管理",
+        title = if (linkState == ScaleLinkState.CONNECTED) "体重秤已连接" else "连接体重秤",
         onDismissRequest = onDismiss,
     ) {
         Column(
@@ -596,9 +597,9 @@ fun DeviceControlSheet(
                     )
                     val (tagText, tagBg, tagFg) = when (linkState) {
                         ScaleLinkState.CONNECTED -> Triple("已连接", accents.successContainer, accents.onSuccessContainer)
-                        ScaleLinkState.LISTENING -> Triple("守候唤醒中", accents.morningContainer, accents.onMorningContainer)
+                        ScaleLinkState.LISTENING -> Triple("等待唤醒连接", accents.morningContainer, accents.onMorningContainer)
                         ScaleLinkState.PAUSED -> Triple("已暂停", colors.secondaryContainer, colors.onSurfaceVariantSummary)
-                        ScaleLinkState.BLUETOOTH_OFF -> Triple("蓝牙关闭", accents.warningContainer, accents.onWarningContainer)
+                        ScaleLinkState.BLUETOOTH_OFF -> Triple("蓝牙未开", accents.warningContainer, accents.onWarningContainer)
                         ScaleLinkState.PERMISSION_MISSING -> Triple("缺少权限", accents.warningContainer, accents.onWarningContainer)
                         ScaleLinkState.UNBOUND -> Triple("未绑定", colors.secondaryContainer, colors.onSurfaceVariantSummary)
                     }
@@ -620,41 +621,82 @@ fun DeviceControlSheet(
                         color = colors.onSurfaceVariantSummary,
                     )
                 }
-                Text(
-                    text = "当前状态：$deviceStatus",
-                    fontSize = 12.sp,
-                    color = colors.onSurface,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (linkState == ScaleLinkState.LISTENING) {
+                        InfiniteProgressIndicator(modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = when (linkState) {
+                            ScaleLinkState.LISTENING -> "正在监听蓝牙广播 · 请轻踩体重秤唤醒连接"
+                            ScaleLinkState.BLUETOOTH_OFF -> "手机蓝牙当前已关闭，开启后即可自动连接"
+                            ScaleLinkState.PERMISSION_MISSING -> "尚未授予蓝牙权限，授权后即可自动连接"
+                            ScaleLinkState.PAUSED -> "后台监听已暂停，开启后上秤自动连接"
+                            else -> "当前状态：$deviceStatus"
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSurface,
+                    )
+                }
             }
 
             Spacer(Modifier.height(14.dp))
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    if (linkState == ScaleLinkState.PAUSED) {
-                        ArrowPreference(
-                            title = "恢复后台上秤监听",
-                            summary = "开启后踩秤自动唤醒并保存体重",
-                            onClick = {
-                                onDismiss()
-                                onResumeTracking()
-                            },
-                            endActions = {
-                                Text("开启", fontSize = 13.sp, color = colors.primary, fontWeight = FontWeight.Medium)
-                            },
-                        )
-                    } else {
-                        ArrowPreference(
-                            title = "立即刷新蓝牙连接",
-                            summary = "主动检测连接活性并重新发起低延迟唤醒扫描",
-                            onClick = {
-                                onDismiss()
-                                onRefreshLink()
-                            },
-                            endActions = {
-                                Text("刷新", fontSize = 13.sp, color = colors.primary, fontWeight = FontWeight.Medium)
-                            },
-                        )
+                    when (linkState) {
+                        ScaleLinkState.PERMISSION_MISSING -> {
+                            ArrowPreference(
+                                title = "授权蓝牙发现与连接权限",
+                                summary = "允许应用连接已绑定的蓝牙体重秤",
+                                onClick = {
+                                    onDismiss()
+                                    onPrimaryLinkAction()
+                                },
+                                endActions = {
+                                    Text("去授权", fontSize = 13.sp, color = colors.primary, fontWeight = FontWeight.Medium)
+                                },
+                            )
+                        }
+                        ScaleLinkState.BLUETOOTH_OFF -> {
+                            ArrowPreference(
+                                title = "开启系统蓝牙并重连",
+                                summary = "打开蓝牙后将自动恢复低延迟扫描连接",
+                                onClick = {
+                                    onDismiss()
+                                    onPrimaryLinkAction()
+                                },
+                                endActions = {
+                                    Text("去开启", fontSize = 13.sp, color = colors.primary, fontWeight = FontWeight.Medium)
+                                },
+                            )
+                        }
+                        ScaleLinkState.PAUSED -> {
+                            ArrowPreference(
+                                title = "恢复后台上秤监听",
+                                summary = "开启后踩秤自动唤醒并保存体重",
+                                onClick = {
+                                    onDismiss()
+                                    onResumeTracking()
+                                },
+                                endActions = {
+                                    Text("开启", fontSize = 13.sp, color = colors.primary, fontWeight = FontWeight.Medium)
+                                },
+                            )
+                        }
+                        else -> {
+                            ArrowPreference(
+                                title = "立即刷新蓝牙连接",
+                                summary = "主动检测连接活性并重新发起低延迟唤醒扫描",
+                                onClick = {
+                                    onRefreshLink()
+                                },
+                                endActions = {
+                                    Text("刷新", fontSize = 13.sp, color = colors.primary, fontWeight = FontWeight.Medium)
+                                },
+                            )
+                        }
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -684,6 +726,15 @@ fun DeviceControlSheet(
                     }
                 }
             }
+
+            Spacer(Modifier.height(14.dp))
+
+            TextButton(
+                text = "暂不连接，先看记录",
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 46.dp,
+            )
         }
     }
 }

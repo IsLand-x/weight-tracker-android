@@ -165,6 +165,7 @@ fun WeightTrackerApp(
                 deviceModel = state.deviceModel,
                 deviceStatus = state.deviceStatus,
                 linkState = state.linkState,
+                onPrimaryLinkAction = onPrimaryLinkAction,
                 onRefreshLink = onRefreshLink,
                 onResumeTracking = onResumeTracking,
                 onPauseTracking = onPauseTracking,

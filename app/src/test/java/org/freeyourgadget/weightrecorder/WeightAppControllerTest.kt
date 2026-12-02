@@ -236,6 +236,33 @@ class WeightAppControllerTest {
     }
 
     @Test
+    fun checkScaleLinkOnAppEntryShowsSheetOnlyWhenNotConnectedAndAutoClosesOnConnect() {
+        // 1. Unbound -> opens scanner sheet
+        assertEquals(ScaleLinkState.UNBOUND, controller.checkScaleLinkOnAppEntry())
+        assertTrue(controller.state.value.showScaleScanner)
+        assertFalse(controller.state.value.showDeviceSheet)
+        controller.closeScaleScanner()
+
+        // 2. Bound but waiting for wake-up (not yet connected) -> opens DeviceControlSheet
+        settings.selectDevice("AA:BB:CC:DD:EE:FF", "MIBFS", ScaleProtocol.Kind.MI_BODY)
+        settings.setTracking(true)
+        settings.setConnectionStatus("等待体重秤唤醒")
+        assertEquals(ScaleLinkState.LISTENING, controller.checkScaleLinkOnAppEntry())
+        assertTrue(controller.state.value.showDeviceSheet)
+
+        // 3. Once scale connects, DeviceControlSheet auto-closes!
+        settings.setConnectionStatus("已连接，等待稳定体重")
+        controller.refreshAll()
+        assertEquals(ScaleLinkState.CONNECTED, controller.state.value.linkState)
+        assertFalse(controller.state.value.showDeviceSheet)
+
+        // 4. Re-entering app while already connected does NOT pop any sheet
+        assertEquals(ScaleLinkState.CONNECTED, controller.checkScaleLinkOnAppEntry())
+        assertFalse(controller.state.value.showDeviceSheet)
+        assertFalse(controller.state.value.showScaleScanner)
+    }
+
+    @Test
     fun ensureServiceRunningAlwaysIssuesEnsureActionRegardlessOfStaleStatus() {
         settings.setTracking(true)
         settings.setConnectionStatus("体重已保存 · 本次称重")

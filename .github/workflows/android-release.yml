@@ -59,11 +59,9 @@ jobs:
         run: |
           gh release create "$TAG" dist/* --title "$TAG" --notes-file - <<EOF
           ### Weight Recorder $TAG
-          - 全新 Miuix / HyperOS 风格单 Activity 信息架构与深浅色主题重构
-          - 首屏置顶 6 态蓝牙状态胶囊，支持一键唤醒刷新重连与僵尸连接自愈
-          - 一体化体重与昼夜双曲线主舞台：支持同段涨跌对比、早晚单线聚焦与自然手势浏览历史
-          - 升级 240° 阻尼实时称重舞台，锁定即显同段差值与 Webhook 实时同步回执
-          - 设置项全面改为即时生效，配备 24 小时昼夜时间轴、快捷作息预设与滚轮时间选择抽屉
+          - 修复空载/离秤蓝牙广播回退误解析外层 AD 头导致偶发弹出 150+ kg 仪表盘的问题
+          - 新增启动与回前台优先检测体重秤连接态：未连接时自动弹出连接/寻秤弹层（支持随时关闭，踩秤连上自动收起）
+          - 优化所有底部抽屉下拉手势物理连续性，消除松手关闭瞬间的回弹闪现
           - 保持 weight.db (v2)、SharedPreferences 与 Webhook 协议 100% 无损覆盖升级兼容
           EOF
       - name: Upload test and lint reports

@@ -79,23 +79,27 @@ public final class ScaleProtocol {
             if (bytes.length < 13) return null;
             int flags = bytes[1] & 255;
             if ((flags & 0x80) != 0) return null; // Weight removed: not a new weighing.
-            double kg = xiaomiWeight(u16(bytes, 11), flags);
-            if (!Double.isFinite(kg) || kg < 3 || kg > 300) return null;
+            int raw = u16(bytes, 11);
+            if (raw <= 0 || raw >= 0xFF00) return null; // Unloaded or sentinel value.
+            double kg = xiaomiWeight(raw, bytes[0] & 255);
+            if (!Double.isFinite(kg) || kg < 5 || kg > 300) return null;
             return new LiveReading(Math.round(kg * 1000) / 1000.0, stable(flags));
         } else if (kind == Kind.MI_WEIGHT) {
             if (bytes.length < 10) return null;
             int flags = bytes[0] & 255;
             if ((flags & 0x80) != 0) return null; // Weight removed: not a new weighing.
-            double kg = xiaomiWeight(u16(bytes, 1), flags);
-            if (!Double.isFinite(kg) || kg < 3 || kg > 300) return null;
+            int raw = u16(bytes, 1);
+            if (raw <= 0 || raw >= 0xFF00) return null; // Unloaded or sentinel value.
+            double kg = xiaomiWeight(raw, flags);
+            if (!Double.isFinite(kg) || kg < 5 || kg > 300) return null;
             return new LiveReading(Math.round(kg * 1000) / 1000.0, stable(flags));
         } else {
             if (bytes.length < 3) return null;
             int flags = bytes[0] & 255;
             int raw = u16(bytes, 1);
-            if (raw == 65535) return null;
+            if (raw <= 0 || raw >= 0xFF00) return null;
             double kg = raw * ((flags & 1) != 0 ? 0.01 * 0.45359237 : 0.005);
-            if (!Double.isFinite(kg) || kg < 3 || kg > 300) return null;
+            if (!Double.isFinite(kg) || kg < 5 || kg > 300) return null;
             return new LiveReading(Math.round(kg * 1000) / 1000.0, true);
         }
     }
@@ -105,7 +109,9 @@ public final class ScaleProtocol {
         List<Measurement> result = new ArrayList<>();
         if (kind == Kind.MI_BODY) {
             if (bytes.length < 13 || !stable(bytes[1] & 255)) return result;
-            add(result, date(bytes, 2), xiaomiWeight(u16(bytes, 11), bytes[1] & 255), now);
+            int raw = u16(bytes, 11);
+            if (raw <= 0 || raw >= 0xFF00) return result;
+            add(result, date(bytes, 2), xiaomiWeight(raw, bytes[0] & 255), now);
         } else if (kind == Kind.MI_WEIGHT) {
             for (int i = 0; i + 10 <= bytes.length; i += 10) {
                 int flags = bytes[i] & 255;
@@ -140,7 +146,7 @@ public final class ScaleProtocol {
     }
 
     public static LiveReading decodeAdvertisement(Kind kind, byte[] data) {
-        if (data == null || data.length < 3) return null;
+        if (data == null || data.length < 4) return null;
         int offset = 0;
         while (offset + 1 < data.length) {
             int len = data[offset] & 0xFF;
@@ -151,20 +157,20 @@ public final class ScaleProtocol {
                 byte[] serviceData = new byte[len - 3];
                 System.arraycopy(data, offset + 4, serviceData, 0, serviceData.length);
                 if (uuid16 == 0x181b) {
-                    LiveReading r = decodeLive(Kind.MI_BODY, serviceData);
-                    if (r != null) return r;
+                    return decodeLive(Kind.MI_BODY, serviceData);
                 } else if (uuid16 == 0x181d) {
-                    LiveReading r = decodeLive(Kind.MI_WEIGHT, serviceData);
-                    if (r != null) return r;
+                    Kind targetKind = kind == Kind.STANDARD ? Kind.STANDARD : Kind.MI_WEIGHT;
+                    return decodeLive(targetKind, serviceData);
                 }
             }
             offset += 1 + len;
         }
-        return decodeLive(kind, data);
+        // Never fall back to parsing raw BLE AD headers (0x01 Flags, 0x09 Local Name, 0xFF Manufacturer) as weight bytes!
+        return null;
     }
 
     public static List<Measurement> decodeAdvertisementSamples(Kind kind, byte[] data, long now) {
-        if (data == null || data.length < 3) return Collections.emptyList();
+        if (data == null || data.length < 4) return Collections.emptyList();
         int offset = 0;
         while (offset + 1 < data.length) {
             int len = data[offset] & 0xFF;
@@ -175,16 +181,15 @@ public final class ScaleProtocol {
                 byte[] serviceData = new byte[len - 3];
                 System.arraycopy(data, offset + 4, serviceData, 0, serviceData.length);
                 if (uuid16 == 0x181b) {
-                    List<Measurement> r = decode(Kind.MI_BODY, serviceData, now);
-                    if (!r.isEmpty()) return r;
+                    return decode(Kind.MI_BODY, serviceData, now);
                 } else if (uuid16 == 0x181d) {
-                    List<Measurement> r = decode(Kind.MI_WEIGHT, serviceData, now);
-                    if (!r.isEmpty()) return r;
+                    Kind targetKind = kind == Kind.STANDARD ? Kind.STANDARD : Kind.MI_WEIGHT;
+                    return decode(targetKind, serviceData, now);
                 }
             }
             offset += 1 + len;
         }
-        return decode(kind, data, now);
+        return Collections.emptyList();
     }
 
     private static int u16(byte[] bytes, int offset) {

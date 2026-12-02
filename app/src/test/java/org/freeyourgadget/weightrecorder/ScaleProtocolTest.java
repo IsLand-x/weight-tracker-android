@@ -131,4 +131,51 @@ public class ScaleProtocolTest {
         assertTrue(liveAd.stable);
         assertEquals(1, ScaleProtocol.decodeAdvertisementSamples(ScaleProtocol.Kind.MI_WEIGHT, scanRecord, NOW).size());
     }
+
+    @Test public void idleOrRemovedWeightAdvertisementNeverProducesPhantom150KgReading() {
+        // Real 62-byte Android ScanRecord structure: AD Flags [02 01 06] + 0x181b Service Data with 0x80 removed flag + Local Name "MIBFS"
+        byte[] rawAd = new byte[62];
+        rawAd[0] = 0x02;
+        rawAd[1] = 0x01; // AD_TYPE_FLAGS — previously misinterpreted as lbs flag when falling back to rawAd!
+        rawAd[2] = 0x06;
+        // 0x16 Service Data for 0x181b (13-byte MI_BODY payload with weight-removed bit 0x80 set)
+        rawAd[3] = 16; // 1 (type) + 2 (uuid) + 13 (payload)
+        rawAd[4] = 0x16;
+        rawAd[5] = 0x1b;
+        rawAd[6] = 0x18;
+        rawAd[7] = 0x02;
+        rawAd[8] = (byte) 0xa0; // stable + weight removed!
+        rawAd[9] = (byte) 0xea;
+        rawAd[10] = 0x07;
+        rawAd[11] = 0x53; // Bytes 11-12 previously parsed as ~34131 raw lbs => ~154.8 kg!
+        rawAd[12] = (byte) 0x85;
+        rawAd[18] = (byte) 0xb0;
+        rawAd[19] = 0x36;
+
+        assertNull(ScaleProtocol.decodeAdvertisement(ScaleProtocol.Kind.MI_BODY, rawAd));
+        assertTrue(ScaleProtocol.decodeAdvertisementSamples(ScaleProtocol.Kind.MI_BODY, rawAd, NOW).isEmpty());
+
+        // Advertisement without 0x16 Service Data (e.g. wake-up beacon with only Flags + Manufacturer + Name)
+        byte[] beaconOnly = new byte[31];
+        beaconOnly[0] = 0x02;
+        beaconOnly[1] = 0x01;
+        beaconOnly[2] = 0x06;
+        beaconOnly[3] = 0x06;
+        beaconOnly[4] = 0x09;
+        beaconOnly[5] = 'M';
+        beaconOnly[6] = 'I';
+        beaconOnly[7] = 'B';
+        beaconOnly[8] = 'F';
+        beaconOnly[9] = 'S';
+        beaconOnly[11] = 0x40;
+        beaconOnly[12] = (byte) 0x83;
+        assertNull(ScaleProtocol.decodeAdvertisement(ScaleProtocol.Kind.MI_BODY, beaconOnly));
+
+        // Sentinel 0xFFFF raw weight in MI_BODY / MI_WEIGHT is also rejected
+        byte[] sentinelBody = new byte[13];
+        sentinelBody[1] = 0x01;
+        sentinelBody[11] = (byte) 0xFF;
+        sentinelBody[12] = (byte) 0xFF;
+        assertNull(ScaleProtocol.decodeLive(ScaleProtocol.Kind.MI_BODY, sentinelBody));
+    }
 }

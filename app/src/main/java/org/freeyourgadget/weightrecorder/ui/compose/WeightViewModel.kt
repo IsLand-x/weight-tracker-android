@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.freeyourgadget.weightrecorder.ScaleService
 import org.freeyourgadget.weightrecorder.ble.ScaleScanner
 import org.freeyourgadget.weightrecorder.data.SettingsRepository
 import org.freeyourgadget.weightrecorder.data.WeightRepository
@@ -281,9 +282,8 @@ class WeightAppController(
         val tracking = settings.isTracking()
         val status = settings.getConnectionStatus()
         val connected = tracking && (
-            status.contains("已连接") ||
-                status.contains("正在连接") ||
-                status.contains("已保存")
+            ScaleService.isGattConnected() ||
+                (!ScaleService.isRunning() && status.startsWith("已连接"))
             )
         val linkState = resolveLinkState(
             address = address,
@@ -292,6 +292,8 @@ class WeightAppController(
             tracking = tracking,
             connected = connected,
         )
+        // Auto-dismiss connection prompt sheet as soon as the scale links up!
+        val autoCloseLinkSheets = !current.deviceConnected && connected
 
         val updatedLive = current.liveWeighing?.let { live ->
             val matched = records.lastOrNull { r ->
@@ -326,6 +328,8 @@ class WeightAppController(
                 deviceTracking = tracking,
                 deviceConnected = connected,
                 linkState = linkState,
+                showDeviceSheet = if (autoCloseLinkSheets) false else st.showDeviceSheet,
+                showScaleScanner = if (autoCloseLinkSheets) false else st.showScaleScanner,
                 detailRecord = preservedDetail,
                 liveWeighing = updatedLive,
             )
@@ -457,6 +461,42 @@ class WeightAppController(
     }
 
     // --- Device Control & Scanner Sheets ---
+
+    /**
+     * Checks scale connection upon entering the app. If not actively connected (and not currently in
+     * live weighing), presents the reusable connection/scanner sheet (which the user can dismiss anytime).
+     */
+    fun checkScaleLinkOnAppEntry(): ScaleLinkState {
+        refreshAll()
+        val current = _state.value
+        if (current.liveWeighing != null || current.linkState == ScaleLinkState.CONNECTED) {
+            return current.linkState
+        }
+        if (current.linkState == ScaleLinkState.UNBOUND) {
+            val initialPrompt = when {
+                !current.hasBluetoothPermission -> "请点击右侧按钮授权蓝牙权限以搜索体重秤"
+                !current.isBluetoothEnabled -> "请先开启系统蓝牙，再搜索附近体重秤"
+                else -> "请轻踩体重秤唤醒，保持秤面亮起"
+            }
+            _state.update {
+                it.copy(
+                    showDeviceSheet = false,
+                    showScaleScanner = true,
+                    scanCandidates = emptyList(),
+                    scanStatus = initialPrompt,
+                    isScanning = current.hasBluetoothPermission && current.isBluetoothEnabled,
+                )
+            }
+        } else {
+            _state.update {
+                it.copy(
+                    showScaleScanner = false,
+                    showDeviceSheet = true,
+                )
+            }
+        }
+        return current.linkState
+    }
 
     fun openDeviceSheet() {
         _state.update { it.copy(showDeviceSheet = true) }
@@ -731,6 +771,8 @@ class WeightAppController(
             }
             _state.update {
                 it.copy(
+                    showDeviceSheet = false,
+                    showScaleScanner = false,
                     liveWeighing = LiveWeighingState(
                         sessionStartedAt = now,
                         weightKg = weightKg,
