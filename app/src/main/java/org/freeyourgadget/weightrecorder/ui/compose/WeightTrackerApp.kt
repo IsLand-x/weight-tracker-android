@@ -12,8 +12,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,19 +23,18 @@ import org.freeyourgadget.weightrecorder.ble.ScaleScanner
 import org.freeyourgadget.weightrecorder.sync.AppUpdateManager
 import org.freeyourgadget.weightrecorder.ui.compose.components.AppUpdateDialog
 import org.freeyourgadget.weightrecorder.ui.compose.components.DeviceControlSheet
-import org.freeyourgadget.weightrecorder.ui.compose.components.MiuixTimePickerSheet
 import org.freeyourgadget.weightrecorder.ui.compose.components.RecordDetailSheet
 import org.freeyourgadget.weightrecorder.ui.compose.components.ScaleScanSheet
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanBottomBar
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanNavItem
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanTimePickerSheet
 import org.freeyourgadget.weightrecorder.ui.compose.components.WeightIcons
 import org.freeyourgadget.weightrecorder.ui.compose.screens.LiveWeighingOverlay
 import org.freeyourgadget.weightrecorder.ui.compose.screens.OverviewScreen
 import org.freeyourgadget.weightrecorder.ui.compose.screens.RecordsScreen
 import org.freeyourgadget.weightrecorder.ui.compose.screens.SettingsScreen
+import org.freeyourgadget.weightrecorder.ui.compose.theme.SmartisanTheme
 import org.freeyourgadget.weightrecorder.ui.compose.theme.WeightTrackerTheme
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun WeightTrackerApp(
@@ -52,7 +52,7 @@ fun WeightTrackerApp(
     onConfirmUpdate: (AppUpdateManager.UpdateInfo) -> Unit,
 ) {
     WeightTrackerTheme {
-        val colors = MiuixTheme.colorScheme
+        val colors = SmartisanTheme.colors
         val state by controller.state.collectAsState()
 
         BackHandler(enabled = state.liveWeighing == null && state.activeTab != AppTab.OVERVIEW) {
@@ -62,36 +62,18 @@ fun WeightTrackerApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.surface)
+                .background(colors.canvas),
         ) {
-            Scaffold(
-                bottomBar = {
-                    NavigationBar(showDivider = true) {
-                        val items = listOf(
-                            Triple(AppTab.OVERVIEW, "概览", WeightIcons.Overview),
-                            Triple(AppTab.RECORDS, "记录", WeightIcons.Records),
-                            Triple(AppTab.SETTINGS, "设置", WeightIcons.Settings),
-                        )
-                        items.forEach { (tab, title, icon) ->
-                            NavigationBarItem(
-                                selected = state.activeTab == tab,
-                                onClick = { controller.selectTab(tab) },
-                                icon = icon,
-                                label = title,
-                            )
-                        }
-                    }
-                },
-            ) { innerPadding ->
+            Column(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        .weight(1f)
+                        .fillMaxWidth(),
                 ) {
                     AnimatedContent(
                         targetState = state.activeTab,
                         transitionSpec = {
-                            fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(140))
+                            fadeIn(animationSpec = tween(170)) togetherWith fadeOut(animationSpec = tween(130))
                         },
                         label = "tabTransition",
                     ) { tab ->
@@ -145,6 +127,29 @@ fun WeightTrackerApp(
                         }
                     }
                 }
+
+                SmartisanBottomBar(
+                    items = listOf(
+                        SmartisanNavItem(
+                            label = "概览",
+                            icon = WeightIcons.Overview,
+                            selected = state.activeTab == AppTab.OVERVIEW,
+                            onClick = { controller.selectTab(AppTab.OVERVIEW) },
+                        ),
+                        SmartisanNavItem(
+                            label = "记录",
+                            icon = WeightIcons.Records,
+                            selected = state.activeTab == AppTab.RECORDS,
+                            onClick = { controller.selectTab(AppTab.RECORDS) },
+                        ),
+                        SmartisanNavItem(
+                            label = "设置",
+                            icon = WeightIcons.Settings,
+                            selected = state.activeTab == AppTab.SETTINGS,
+                            onClick = { controller.selectTab(AppTab.SETTINGS) },
+                        ),
+                    ),
+                )
             }
 
             RecordDetailSheet(
@@ -189,7 +194,7 @@ fun WeightTrackerApp(
                 },
             )
 
-            MiuixTimePickerSheet(
+            SmartisanTimePickerSheet(
                 target = state.timePickerTarget,
                 morningStart = state.settingsState.morningStart,
                 morningEnd = state.settingsState.morningEnd,

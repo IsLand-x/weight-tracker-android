@@ -9,10 +9,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/**
- * Custom crisp HyperOS-inspired geometric vector icons (24x24dp, 2dp rounded strokes).
- * Eliminates heavy material-icons dependency while maintaining visual consistency.
- */
 object WeightIcons {
     val Overview: ImageVector by lazy {
         ImageVector.Builder(
@@ -22,35 +18,33 @@ object WeightIcons {
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply {
-            // Rounded smart scale frame
             path(
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
+                strokeLineWidth = 1.75f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                moveTo(7f, 3.5f)
-                lineTo(17f, 3.5f)
-                quadTo(20.5f, 3.5f, 20.5f, 7f)
-                lineTo(20.5f, 17f)
-                quadTo(20.5f, 20.5f, 17f, 20.5f)
-                lineTo(7f, 20.5f)
-                quadTo(3.5f, 20.5f, 3.5f, 17f)
-                lineTo(3.5f, 7f)
-                quadTo(3.5f, 3.5f, 7f, 3.5f)
+                moveTo(6.5f, 3.5f)
+                lineTo(17.5f, 3.5f)
+                quadTo(20.5f, 3.5f, 20.5f, 6.5f)
+                lineTo(20.5f, 17.5f)
+                quadTo(20.5f, 20.5f, 17.5f, 20.5f)
+                lineTo(6.5f, 20.5f)
+                quadTo(3.5f, 20.5f, 3.5f, 17.5f)
+                lineTo(3.5f, 6.5f)
+                quadTo(3.5f, 3.5f, 6.5f, 3.5f)
                 close()
             }
-            // Dial arc + needle
             path(
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
+                strokeLineWidth = 1.75f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                moveTo(8f, 11.2f)
-                quadTo(12f, 6.8f, 16f, 11.2f)
+                moveTo(7.8f, 11.4f)
+                quadTo(12f, 6.8f, 16.2f, 11.4f)
                 moveTo(12f, 12.2f)
-                lineTo(14.2f, 9.2f)
+                lineTo(14.3f, 9.1f)
             }
         }.build()
     }
@@ -65,7 +59,7 @@ object WeightIcons {
         ).apply {
             path(
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
+                strokeLineWidth = 1.75f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
@@ -93,10 +87,9 @@ object WeightIcons {
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply {
-            // Sliders / tuning controls
             path(
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
+                strokeLineWidth = 1.75f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
@@ -104,15 +97,15 @@ object WeightIcons {
                 lineTo(10f, 7.5f)
                 moveTo(14f, 7.5f)
                 lineTo(20f, 7.5f)
-                moveTo(12f, 5.3f)
-                lineTo(12f, 9.7f)
+                moveTo(12f, 5.2f)
+                lineTo(12f, 9.8f)
 
                 moveTo(4f, 16.5f)
                 lineTo(8f, 16.5f)
                 moveTo(12f, 16.5f)
                 lineTo(20f, 16.5f)
-                moveTo(10f, 14.3f)
-                lineTo(10f, 18.7f)
+                moveTo(10f, 14.2f)
+                lineTo(10f, 18.8f)
             }
         }.build()
     }
@@ -127,7 +120,7 @@ object WeightIcons {
         ).apply {
             path(
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2.1f,
+                strokeLineWidth = 2f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
@@ -137,6 +130,27 @@ object WeightIcons {
                 moveTo(19.5f, 4.8f)
                 lineTo(19.5f, 8.8f)
                 lineTo(15.5f, 8.8f)
+            }
+        }.build()
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "ChevronRight",
+            defaultWidth = 16.dp,
+            defaultHeight = 16.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(9.5f, 6f)
+                lineTo(15.5f, 12f)
+                lineTo(9.5f, 18f)
             }
         }.build()
     }
@@ -151,7 +165,7 @@ object WeightIcons {
         ).apply {
             path(
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
+                strokeLineWidth = 1.9f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {

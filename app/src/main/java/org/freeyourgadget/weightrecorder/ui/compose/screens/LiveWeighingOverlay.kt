@@ -3,8 +3,10 @@ package org.freeyourgadget.weightrecorder.ui.compose.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,13 +16,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -30,16 +35,15 @@ import androidx.compose.ui.unit.sp
 import org.freeyourgadget.weightrecorder.domain.RecordState
 import org.freeyourgadget.weightrecorder.domain.WeightRecord
 import org.freeyourgadget.weightrecorder.ui.compose.LiveWeighingState
-import org.freeyourgadget.weightrecorder.ui.compose.components.MiuixPillTag
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanButton
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanButtonStyle
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanCard
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanSegmentedControl
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanText
+import org.freeyourgadget.weightrecorder.ui.compose.components.SmartisanTopBar
 import org.freeyourgadget.weightrecorder.ui.compose.components.WeightGaugeCanvas
 import org.freeyourgadget.weightrecorder.ui.compose.components.formatSignedDelta
-import org.freeyourgadget.weightrecorder.ui.compose.theme.LocalWeightAccents
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import org.freeyourgadget.weightrecorder.ui.compose.theme.SmartisanTheme
 
 @Composable
 fun LiveWeighingOverlay(
@@ -49,8 +53,7 @@ fun LiveWeighingOverlay(
     onSelectMaximum: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
-    val accents = LocalWeightAccents.current
+    val colors = SmartisanTheme.colors
     val haptic = LocalHapticFeedback.current
 
     BackHandler(onBack = onDismiss)
@@ -68,155 +71,182 @@ fun LiveWeighingOverlay(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.surface)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .background(colors.canvas),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Top header bar
-        Row(
+        SmartisanTopBar(
+            title = "实时称重",
+            trailing = {
+                SmartisanText(
+                    text = "${live.periodLabel}时段",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textSecondary,
+                )
+            },
+        )
+
+        Box(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "实时称重",
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-            )
-            MiuixPillTag(
-                text = if (live.isMorning) "● ${live.periodLabel}时段" else "◆ ${live.periodLabel}时段",
-                containerColor = if (live.isMorning) accents.morningContainer else accents.afternoonContainer,
-                contentColor = if (live.isMorning) accents.onMorningContainer else accents.onAfternoonContainer,
-            )
-        }
-
-        // Main Gauge & Locked Comparison / Sync Receipt Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            insideMargin = PaddingValues(horizontal = 18.dp, vertical = 20.dp),
-        ) {
-            Column(
+            SmartisanCard(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                cornerRadius = 14.dp,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp),
             ) {
-                MiuixPillTag(
-                    text = if (live.stable) "✓ 重量已稳定锁定" else "请保持平稳站立…",
-                    containerColor = if (live.stable) accents.successContainer else colors.secondaryContainer,
-                    contentColor = if (live.stable) accents.onSuccessContainer else colors.onSurfaceVariantSummary,
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                WeightGaugeCanvas(
-                    weightKg = live.weightKg,
-                    maximum = live.maximum,
-                    stable = live.stable,
-                )
-
-                // Instant delta comparisons right on the live weighing stage!
-                val deltaSame = live.deltaFromSamePeriod
-                val deltaAny = live.deltaFromAny
-                if (deltaSame != null || deltaAny != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (deltaSame != null) {
-                            MiuixPillTag(
-                                text = "较前次${live.periodLabel} ${formatSignedDelta(deltaSame)}",
-                                containerColor = if (live.isMorning) accents.morningContainer else accents.afternoonContainer,
-                                contentColor = if (live.isMorning) accents.onMorningContainer else accents.onAfternoonContainer,
-                            )
-                        } else if (deltaAny != null) {
-                            MiuixPillTag(
-                                text = "较上次 ${formatSignedDelta(deltaAny)}",
-                                containerColor = colors.secondaryContainer,
-                                contentColor = colors.onSurface,
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                // Live Webhook / Local Persistence Receipt Strip once locked
-                val matched = live.matchedRecord
-                if (overflow) {
-                    Text(
-                        text = "当前体重超出表盘量程，请在下方切换至 200 kg",
-                        color = accents.danger,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                    )
-                } else if (live.stable && matched != null) {
-                    val state = matched.parsedState()
-                    val (receiptBg, receiptFg, receiptText) = when (state) {
-                        RecordState.SUCCESS -> Triple(
-                            accents.successContainer,
-                            accents.onSuccessContainer,
-                            "✓ Webhook 已同步" + if (matched.message.isNotEmpty()) " · ${matched.message}" else "",
-                        )
-                        RecordState.PENDING, RecordState.SENDING -> Triple(
-                            accents.warningContainer,
-                            accents.onWarningContainer,
-                            "正在同步至 Webhook…",
-                        )
-                        RecordState.FAILED -> Triple(
-                            accents.dangerContainer,
-                            accents.danger,
-                            if (canRetryMatchedRecord) "同步未确认 · 点击重试" else "同步未确认：${matched.message}",
-                        )
-                        RecordState.LOCAL -> Triple(
-                            accents.subtleSurface,
-                            colors.onSurfaceVariantSummary,
-                            "✓ 已自动保存至本机记录",
-                        )
-                    }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val statusShape = RoundedCornerShape(6.dp)
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(receiptBg)
-                            .then(
-                                if (state == RecordState.FAILED && canRetryMatchedRecord) {
-                                    Modifier.clickable { onRetryMatchedRecord(matched) }
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.Center,
+                            .clip(statusShape)
+                            .border(0.5.dp, colors.cardBorder, statusShape)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = receiptText,
-                            color = receiptFg,
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        overflow -> colors.accentHammerRed
+                                        live.stable -> colors.accentPrimary
+                                        else -> colors.textTertiary
+                                    }
+                                ),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        SmartisanText(
+                            text = if (live.stable) "重量已稳定锁定" else "请保持平稳站立…",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
+                            color = if (live.stable) colors.textPrimary else colors.textSecondary,
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    WeightGaugeCanvas(
+                        weightKg = live.weightKg,
+                        maximum = live.maximum,
+                        stable = live.stable,
+                    )
+
+                    val deltaSame = live.deltaFromSamePeriod
+                    val deltaAny = live.deltaFromAny
+                    if (deltaSame != null || deltaAny != null) {
+                        Spacer(Modifier.height(14.dp))
+                        val deltaText = when {
+                            deltaSame != null -> "较前次${live.periodLabel} ${formatSignedDelta(deltaSame)}"
+                            deltaAny != null -> "较上次 ${formatSignedDelta(deltaAny)}"
+                            else -> ""
+                        }
+                        if (deltaText.isNotEmpty()) {
+                            val tagShape = RoundedCornerShape(6.dp)
+                            Box(
+                                modifier = Modifier
+                                    .clip(tagShape)
+                                    .border(0.5.dp, colors.cardBorder, tagShape)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                SmartisanText(
+                                    text = deltaText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFeatureSettings = "tnum",
+                                    color = colors.textSecondary,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    val matched = live.matchedRecord
+                    if (overflow) {
+                        SmartisanText(
+                            text = "当前体重超出表盘量程，请在下方切换至 200 kg",
+                            color = colors.accentHammerRed,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    } else if (live.stable && matched != null) {
+                        val state = matched.parsedState()
+                        val isError = state == RecordState.FAILED
+                        val cleanMsg = matched.message.trim()
+                        val showMsg = cleanMsg.isNotEmpty() &&
+                            !cleanMsg.equals("OK", ignoreCase = true) &&
+                            !cleanMsg.equals("success", ignoreCase = true)
+                        val receiptText = when (state) {
+                            RecordState.SUCCESS -> "Webhook 已同步" + if (showMsg) " · $cleanMsg" else ""
+                            RecordState.PENDING, RecordState.SENDING -> "正在同步至 Webhook…"
+                            RecordState.FAILED -> if (canRetryMatchedRecord) {
+                                "同步未确认 · 点击重试"
+                            } else {
+                                "同步未确认：$cleanMsg"
+                            }
+                            RecordState.LOCAL -> "已自动保存至本机记录"
+                        }
+                        val stripShape = RoundedCornerShape(8.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(stripShape)
+                                .background(colors.recessedSubtle)
+                                .border(0.5.dp, colors.cardBorder, stripShape)
+                                .then(
+                                    if (isError && canRetryMatchedRecord) {
+                                        Modifier.clickable { onRetryMatchedRecord(matched) }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isError) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.accentHammerRed),
+                                )
+                                Spacer(Modifier.width(7.dp))
+                            }
+                            SmartisanText(
+                                text = receiptText,
+                                color = if (isError) colors.accentHammerRed else colors.textSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = if (isError) FontWeight.Medium else FontWeight.Normal,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    } else {
+                        SmartisanText(
+                            text = if (live.stable) "本次称重已自动保存" else "秤面读数稳定后将自动锁定并同步",
+                            color = colors.textTertiary,
+                            fontSize = 12.sp,
                             textAlign = TextAlign.Center,
                         )
                     }
-                } else {
-                    Text(
-                        text = if (live.stable) "本次称重已自动保存" else "秤面读数稳定后将自动锁定并同步",
-                        color = colors.onSurfaceVariantSummary,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                    )
                 }
             }
         }
 
-        // Bottom Controls: Range switcher + Primary Done CTA
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -226,32 +256,33 @@ fun LiveWeighingOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                SmartisanText(
                     text = "表盘最大量程",
                     fontSize = 12.sp,
-                    color = colors.onSurfaceVariantSummary,
+                    color = colors.textSecondary,
                 )
-                Text(
+                SmartisanText(
                     text = "${live.maximum} kg",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = colors.onSurfaceVariantSummary,
+                    fontFeatureSettings = "tnum",
+                    color = colors.textSecondary,
                 )
             }
             Spacer(Modifier.height(6.dp))
-            TabRowWithContour(
+            SmartisanSegmentedControl(
                 tabs = listOf("100 kg", "110 kg", "200 kg"),
                 selectedTabIndex = selectedIdx,
                 onTabSelected = { onSelectMaximum(choices[it]) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(14.dp))
-            TextButton(
+            Spacer(Modifier.height(12.dp))
+            SmartisanButton(
                 text = if (live.stable) "完成" else "收起",
                 onClick = onDismiss,
-                colors = if (live.stable) ButtonDefaults.textButtonColorsPrimary() else ButtonDefaults.textButtonColors(),
+                style = if (live.stable) SmartisanButtonStyle.Primary else SmartisanButtonStyle.Secondary,
+                height = 48.dp,
                 modifier = Modifier.fillMaxWidth(),
-                minHeight = 50.dp,
             )
         }
     }

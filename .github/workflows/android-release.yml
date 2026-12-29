@@ -58,11 +58,12 @@ jobs:
           TAG: v${{ steps.package.outputs.version_name }}
         run: |
           gh release create "$TAG" dist/* --title "$TAG" --notes-file - <<EOF
-          ### Weight Recorder $TAG
-          - 修复空载/离秤蓝牙广播回退误解析外层 AD 头导致偶发弹出 150+ kg 仪表盘的问题
-          - 新增启动与回前台优先检测体重秤连接态：未连接时自动弹出连接/寻秤弹层（支持随时关闭，踩秤连上自动收起）
-          - 优化所有底部抽屉下拉手势物理连续性，消除松手关闭瞬间的回弹闪现
-          - 保持 weight.db (v2)、SharedPreferences 与 Webhook 协议 100% 无损覆盖升级兼容
+          ### Weight Recorder $TAG — Smartisan OS 拟物视觉重塑
+          - 全新 Smartisan OS 拟物视觉体系：基于纯 Jetpack Compose 从零精制，彻底移除 Miuix 依赖，体积更轻、渲染更可控
+          - 排印与材质升级：内置 Smartisan_Compact 字体全字重并全局开启等宽数字（tnum），提供暖白（#F4F3F0）与炭黑（#121213）双主题及冷启动防闪屏适配
+          - 原生拟物核心组件：定制 SmartisanSwitch 物理凹槽圆钮开关、SmartisanCard 12dp 纸质分组卡（0.5dp 描边 + 顶部高光 + 缩进发丝线）、微凹分段控件、56dp 居中顶栏与经典三栏底栏
+          - 精密仪器仪表重绘：升级实时称重 240° 刻蚀微凹秤盘与机械游标指针，优化昼夜双平滑贝塞尔趋势图与全套底部抽屉交互体验
+          - 100% 无损覆盖升级兼容：完整保留 weight.db (v2) 历史数据库、SharedPreferences 设置、BLE 蓝牙协议与 Webhook 推送契约
           EOF
       - name: Upload test and lint reports
         if: ${{ always() }}
